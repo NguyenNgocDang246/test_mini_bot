@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parent.parent
 @dataclass(frozen=True)
 class Settings:
     gemini_api_key: str
+    gemini_model: str
     store_name: str
     zendesk_base: str
     locale: str
@@ -25,6 +26,7 @@ def load_settings() -> Settings:
     load_dotenv(ROOT / ".env")
     return Settings(
         gemini_api_key=os.getenv("GEMINI_API_KEY", ""),
+        gemini_model=os.getenv("GEMINI_MODEL", "gemini-3.8-flash"),
         store_name=os.getenv("STORE_NAME", "optibot-docs"),
         zendesk_base=os.getenv("ZENDESK_BASE", "https://support.optisigns.com").rstrip("/"),
         locale=os.getenv("ZENDESK_LOCALE", "en-us"),

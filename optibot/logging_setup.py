@@ -10,4 +10,6 @@ def setup_logging(level: int = logging.INFO) -> None:
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",
         stream=sys.stdout,
     )
-    logging.getLogger("httpx").setLevel(logging.WARNING)
+    # Per-request HTTP logs are noise and include upload session URLs.
+    for noisy in ("httpx", "httpx2", "httpcore", "google_genai"):
+        logging.getLogger(noisy).setLevel(logging.WARNING)

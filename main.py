@@ -3,36 +3,34 @@
 from __future__ import annotations
 
 import argparse
+import json
 import logging
-from dataclasses import dataclass
-from pathlib import Path
+import time
+from dataclasses import asdict
 
 from optibot.cleaner import filename_for, to_markdown
-from optibot.config import Settings, load_settings
+from optibot.config import ROOT, Settings, load_settings
 from optibot.logging_setup import setup_logging
-from optibot.scraper import Article, iter_articles
+from optibot.scraper import iter_articles
+from optibot.sync import LocalDoc, sync
+from optibot.vector_store import VectorStore
 
 log = logging.getLogger("main")
 
-
-@dataclass(frozen=True)
-class ScrapedDoc:
-    article: Article
-    path: Path
-    markdown: str
+SUMMARY_PATH = ROOT / "run_summary.json"
 
 
-def scrape(settings: Settings) -> list[ScrapedDoc]:
-    """Fetch every published article, write <id>-<slug>.md, drop files for articles that disappeared."""
+def scrape(settings: Settings) -> list[LocalDoc]:
+    """Fetch published articles, write <id>-<slug>.md, drop files for articles that disappeared."""
     out_dir = settings.articles_dir
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    docs: list[ScrapedDoc] = []
+    docs: list[LocalDoc] = []
     for article in iter_articles(settings.zendesk_base, settings.locale, settings.max_articles):
         md = to_markdown(article)
         path = out_dir / filename_for(article)
-        path.write_text(md, encoding="utf-8")
-        docs.append(ScrapedDoc(article, path, md))
+        path.write_text(md, encoding="utf-8", newline="\n")  # same bytes on Windows and in Docker
+        docs.append(LocalDoc(str(article.id), path, md))
 
     # The folder mirrors the site: remove local files of deleted/renamed articles.
     # Skipped when MAX_ARTICLES limits the run, since then we don't see the full set.
@@ -54,12 +52,34 @@ def main() -> int:
 
     setup_logging()
     settings = load_settings()
-    scrape(settings)
+    if not args.scrape_only and not settings.gemini_api_key:
+        log.error("GEMINI_API_KEY is not set")
+        return 2
 
-    if args.scrape_only:
-        return 0
+    started = time.monotonic()
+    try:
+        docs = scrape(settings)
+        if args.scrape_only:
+            return 0
+        store = VectorStore(settings.gemini_api_key, settings.store_name)
+        result = sync(docs, store, full_scrape=not settings.max_articles)
+    except Exception:
+        log.exception("run failed")
+        return 1
 
-    raise NotImplementedError("upload/sync step not implemented yet")
+    summary = {
+        "store": store.name,
+        "scraped": len(docs),
+        **asdict(result),
+        "seconds": round(time.monotonic() - started, 1),
+    }
+    SUMMARY_PATH.write_text(json.dumps(summary, indent=2), encoding="utf-8")
+    log.info(
+        "done: added=%d updated=%d skipped=%d deleted=%d failed=%d | embedded %d files, ~%d chunks",
+        result.added, result.updated, result.skipped, result.deleted, result.failed,
+        result.files_uploaded, result.chunks_uploaded,
+    )
+    return 1 if result.failed else 0
 
 
 if __name__ == "__main__":
