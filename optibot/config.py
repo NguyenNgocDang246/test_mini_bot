@@ -27,7 +27,7 @@ def load_settings() -> Settings:
     return Settings(
         # API_KEY is accepted too: the brief's example is `docker run -e API_KEY=...`.
         gemini_api_key=os.getenv("GEMINI_API_KEY") or os.getenv("API_KEY", ""),
-        gemini_model=os.getenv("GEMINI_MODEL", "gemini-3.8-flash"),
+        gemini_model=os.getenv("GEMINI_MODEL", "gemini-2.5-flash"),
         store_name=os.getenv("STORE_NAME", "optibot-docs"),
         zendesk_base=os.getenv("ZENDESK_BASE", "https://support.optisigns.com").rstrip("/"),
         locale=os.getenv("ZENDESK_LOCALE", "en-us"),
