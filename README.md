@@ -8,20 +8,22 @@ Each run shows `added / updated / skipped` in its summary and keeps `job.log` + 
 
 ## Setup
 ```bash
-python -m venv .venv && .venv\Scripts\activate      # Windows (source .venv/bin/activate elsewhere)
+python -m venv .venv
+.venv\Scripts\activate          # Windows (if blocked: Set-ExecutionPolicy -Scope Process RemoteSigned)
+                                # macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
-cp .env.sample .env                                  # then put your Gemini key in GEMINI_API_KEY
+cp .env.sample .env             # then put your Gemini key in GEMINI_API_KEY
 ```
 
 ## Run locally
 ```bash
-python main.py --scrape-only                 # only write data/articles/<id>-<slug>.md
-python main.py                               # scrape + upload the delta to the store
-MAX_ARTICLES=5 STORE_NAME=my-test python main.py   # small test run in a separate store (bash;
-                                             # PowerShell: $env:MAX_ARTICLES=5; $env:STORE_NAME="my-test")
+python main.py --scrape-only    # only write data/articles/<id>-<slug>.md
+python main.py                  # scrape + upload the delta to the store
 python scripts/ask.py "How do I add a YouTube video?"
-pytest -q                                    # 32 tests, no network
+pytest -q                       # 32 tests, no network
 ```
+Small test run (5 articles, separate store): bash `MAX_ARTICLES=5 STORE_NAME=my-test python main.py`;
+PowerShell `$env:MAX_ARTICLES=5; $env:STORE_NAME="my-test"; python main.py; Remove-Item Env:MAX_ARTICLES, Env:STORE_NAME`.
 Docker (runs once, exits 0):
 ```bash
 docker build -t optibot-job .
@@ -44,7 +46,8 @@ docker run --rm -e API_KEY=<gemini-key> optibot-job
   new, then delete old), same hash → **skipped**, id no longer on the site → **deleted**. The store is the
   only state, so the job runs anywhere with no volume or database.
 - **Daily job:** `.github/workflows/daily.yml` builds the Docker image and runs it every day at 02:00 UTC
-  (plus a manual "Run workflow" button). The key comes from the `GEMINI_API_KEY` repository secret.
+  (plus a manual "Run workflow" button) on GitHub's cloud runners. The key comes from the `GEMINI_API_KEY`
+  repository secret. Logs and artifacts are visible to any signed-in GitHub user.
 
 ## Assistant
 System prompt (verbatim) in `prompts/system_prompt.txt`. The assistant is `scripts/ask.py`: that prompt plus
