@@ -73,7 +73,7 @@ def main() -> int:
         **asdict(result),
         "seconds": round(time.monotonic() - started, 1),
     }
-    SUMMARY_PATH.write_text(json.dumps(summary, indent=2), encoding="utf-8")
+    SUMMARY_PATH.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
     log.info(
         "done: added=%d updated=%d skipped=%d deleted=%d failed=%d | embedded %d files, ~%d chunks",
         result.added, result.updated, result.skipped, result.deleted, result.failed,
