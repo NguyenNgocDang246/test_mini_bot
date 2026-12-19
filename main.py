@@ -53,7 +53,7 @@ def main() -> int:
     setup_logging()
     settings = load_settings()
     if not args.scrape_only and not settings.gemini_api_key:
-        log.error("GEMINI_API_KEY is not set")
+        log.error("no API key: set GEMINI_API_KEY (or API_KEY)")
         return 2
 
     started = time.monotonic()
