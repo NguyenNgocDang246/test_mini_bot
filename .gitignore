@@ -1,0 +1,9 @@
+.env
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+run_summary.json
+*.log
+data/articles/*.md
+*.pdf
